@@ -24,10 +24,6 @@ SENSOR_GROUPS = {
         ("recent_downloads", "Recent downloads"),
         ("downloading", "Downloading"),
     ),
-    "asks?limit=1": (
-        ("requests", "Requests"),
-        ("pending_requests", "Pending requests"),
-    ),
 }
 
 
@@ -86,10 +82,6 @@ def rows(payload, field):
     return value
 
 
-def request_count(value):
-    return value if type(value) is int and value >= 0 else "unavailable"
-
-
 def sensor_counts(endpoint, payload):
     if endpoint == "titles":
         titles = rows(payload, "titles")
@@ -98,13 +90,8 @@ def sensor_counts(endpoint, payload):
             sum(title.get("kind") == "movie" for title in titles),
             sum(title.get("kind") == "show" for title in titles),
         )
-    if endpoint == "downloads/view?limit=100":
-        downloads = rows(payload, "downloads")
-        return len(downloads), sum(row.get("phase") == "downloading" for row in downloads)
-
-    counts = payload.get("counts")
-    pending = counts.get("pending", 0) if isinstance(counts, dict) else None
-    return request_count(payload.get("total")), request_count(pending)
+    downloads = rows(payload, "downloads")
+    return len(downloads), sum(row.get("phase") == "downloading" for row in downloads)
 
 
 def publish_count(token, sensor_id, name, count):
