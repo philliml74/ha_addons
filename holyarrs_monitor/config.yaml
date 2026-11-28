@@ -1,13 +1,13 @@
 name: HolyArrs Monitor
 description: Monitor HolyArrs library, downloads, health, decisions, and upcoming releases
-version: "0.4.0"
+version: "0.4.1"
 slug: holyarrs_monitor
 arch:
   - amd64
   - aarch64
 startup: application
 boot: auto
-timeout: 125
+timeout: 145
 homeassistant_api: true
 options:
   holyarrs_url: null
