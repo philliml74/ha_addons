@@ -37,6 +37,8 @@ SENSOR_GROUPS = {
         ("library_on_disk", "Library items on disk"),
         ("library_missing", "Missing library items"),
         ("library_downloading", "Library items on the way"),
+        ("missing_movies", "Missing movies"),
+        ("missing_episodes", "Missing TV episodes"),
     ),
 }
 
@@ -123,9 +125,14 @@ def sensor_counts(endpoint, payload):
         for kind, counts in library.items()
     ):
         raise ValueError("Unexpected HolyArrs Home library summary")
-    return tuple(
+    totals = tuple(
         sum(nonnegative_count(counts[field]) for counts in library.values())
         for field in ("on_disk", "missing", "downloading")
+    )
+    return (
+        *totals,
+        library.get("movie", {}).get("missing", "unavailable"),
+        library.get("show", {}).get("missing", "unavailable"),
     )
 
 
