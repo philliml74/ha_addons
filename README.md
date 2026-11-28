@@ -21,6 +21,12 @@ HolyArrs Monitor is a Home Assistant OS add-on (called an app in current Home As
 
 ## Install from GitHub
 
+[![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fphilliml74%2Fha_addons)
+
+Open the link to add the repository, then select **HolyArrs Monitor** in the app store and click **Install**.
+
+To add the repository manually:
+
 1. Open **Settings → Apps → Install app → ⋮ → Repositories**.
 2. Add `https://github.com/philliml74/ha_addons`.
 3. Install **HolyArrs Monitor**, then follow [Configure and start](#configure-and-start).
