@@ -1,0 +1,19 @@
+name: HolyArrs Monitor
+description: Pull library, download, and request counts from HolyArrs
+version: "0.2.0"
+slug: holyarrs_monitor
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+timeout: 85
+homeassistant_api: true
+options:
+  holyarrs_url: null
+  api_key: null
+  poll_interval: 60
+schema:
+  holyarrs_url: url
+  api_key: password
+  poll_interval: int(15,3600)
