@@ -67,7 +67,3 @@ The new feed replaces `sensor.holyarrs_calendar_entries`. A Core restart clears 
 ## Version history
 
 See the [HolyArrs Monitor changelog](holyarrs_monitor/CHANGELOG.md).
-
-## Add another add-on
-
-Create a new top-level directory with its own `config.yaml`, unique slug, and container build files. Home Assistant discovers add-ons under the shared root `repository.yaml`.
