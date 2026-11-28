@@ -14,6 +14,8 @@ HolyArrs Monitor is a Home Assistant OS add-on (called an app in current Home As
 | `sensor.holyarrs_calendar_entries` | Release and air-date entries in HolyArrs’ default 30-day calendar window |
 | `sensor.holyarrs_library_on_disk` | Movies, episodes, and tracks with their main copy on disk |
 | `sensor.holyarrs_library_missing` | Released movies, episodes, and tracks missing their main copy with nothing on the way |
+| `sensor.holyarrs_missing_movies` | Missing released movies with nothing on the way |
+| `sensor.holyarrs_missing_episodes` | Missing aired TV episodes with nothing on the way |
 | `sensor.holyarrs_library_downloading` | Movies, episodes, and tracks whose main copy is on the way |
 
 ## Install locally
@@ -30,6 +32,6 @@ HolyArrs Monitor is a Home Assistant OS add-on (called an app in current Home As
 | `api_key` | The HolyArrs API key with the `read` scope. |
 | `poll_interval` | Seconds between polls. Defaults to 60. Accepts 15–3600. |
 
-The add-on polls `/api/v1/titles`, `/api/v1/downloads/view?limit=100`, `/api/v1/health/checks`, `/api/v1/needs-decision`, `/api/v1/calendar`, and `/api/v1/home` using the `X-Api-Key` header. All six use the `read` scope. Health checks and decision counts also require the HolyArrs account to have `manage_library` permission. Home library counts sum the enabled media kinds visible to that account.
+The add-on polls `/api/v1/titles`, `/api/v1/downloads/view?limit=100`, `/api/v1/health/checks`, `/api/v1/needs-decision`, `/api/v1/calendar`, and `/api/v1/home` using the `X-Api-Key` header. All six use the `read` scope. Health checks and decision counts also require the HolyArrs account to have `manage_library` permission. Home library totals sum the enabled media kinds visible to that account. A missing-item sensor is unavailable when its media kind is absent from the Home summary.
 
 The add-on publishes through the [Supervisor Core API proxy](https://contributors.home-assistant.io/apps/guides/communication/). Sensors are runtime states and reappear on the next successful publish after a Home Assistant restart. If a HolyArrs request fails, its sensor becomes unavailable and the add-on retries on the next poll. Check the add-on log for any HTTP errors. If the container exits abruptly, its last published states can remain visible until the next update or Core restart.
