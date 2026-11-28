@@ -24,6 +24,20 @@ SENSOR_GROUPS = {
         ("recent_downloads", "Recent downloads"),
         ("downloading", "Downloading"),
     ),
+    "health/checks": (
+        ("health_issues", "Health issues"),
+    ),
+    "needs-decision": (
+        ("needs_decision", "Needs a decision"),
+    ),
+    "calendar": (
+        ("calendar_entries", "Upcoming calendar entries"),
+    ),
+    "home": (
+        ("library_on_disk", "Library items on disk"),
+        ("library_missing", "Missing library items"),
+        ("library_downloading", "Library items on the way"),
+    ),
 }
 
 
@@ -90,8 +104,35 @@ def sensor_counts(endpoint, payload):
             sum(title.get("kind") == "movie" for title in titles),
             sum(title.get("kind") == "show" for title in titles),
         )
-    downloads = rows(payload, "downloads")
-    return len(downloads), sum(row.get("phase") == "downloading" for row in downloads)
+    if endpoint == "downloads/view?limit=100":
+        downloads = rows(payload, "downloads")
+        return len(downloads), sum(row.get("phase") == "downloading" for row in downloads)
+    if endpoint == "health/checks":
+        states = [check.get("confirmed") or check.get("state") for check in rows(payload, "checks")]
+        if any(state not in ("ok", "warning", "error") for state in states):
+            raise ValueError("Unexpected HolyArrs health check state")
+        return (sum(state != "ok" for state in states),)
+    if endpoint == "needs-decision":
+        return (nonnegative_count(payload["count"]),)
+    if endpoint == "calendar":
+        return (len(rows(payload, "dates")),)
+
+    library = payload["library"]
+    if not isinstance(library, dict) or not all(
+        kind in ("movie", "show", "artist") and isinstance(counts, dict)
+        for kind, counts in library.items()
+    ):
+        raise ValueError("Unexpected HolyArrs Home library summary")
+    return tuple(
+        sum(nonnegative_count(counts[field]) for counts in library.values())
+        for field in ("on_disk", "missing", "downloading")
+    )
+
+
+def nonnegative_count(value):
+    if type(value) is not int or value < 0:
+        raise ValueError("Unexpected HolyArrs count")
+    return value
 
 
 def publish_count(token, sensor_id, name, count):
