@@ -22,27 +22,27 @@ TIMEOUT = 10
 
 SENSOR_GROUPS = {
     "titles": (
-        ("library_titles", "Library titles"),
-        ("movies", "Movies"),
-        ("shows", "TV shows"),
+        ("library_titles", "Library titles", "mdi:bookshelf"),
+        ("movies", "Movies", "mdi:movie"),
+        ("shows", "TV shows", "mdi:television"),
     ),
     "downloads/view?limit=100": (
-        ("recent_downloads", "Recent downloads"),
-        ("downloading", "Downloading"),
+        ("recent_downloads", "Recent downloads", "mdi:history"),
+        ("downloading", "Downloading", "mdi:download"),
     ),
     "health/checks": (
-        ("health_issues", "Health issues"),
+        ("health_issues", "Health issues", "mdi:heart-pulse"),
     ),
     "needs-decision": (
-        ("needs_decision", "Needs a decision"),
+        ("needs_decision", "Needs a decision", "mdi:help-circle-outline"),
     ),
     "calendar": (),
     "home": (
-        ("library_on_disk", "Library items on disk"),
-        ("library_missing", "Missing library items"),
-        ("library_downloading", "Library items on the way"),
-        ("missing_movies", "Missing movies"),
-        ("missing_episodes", "Missing TV episodes"),
+        ("library_on_disk", "Library items on disk", "mdi:harddisk"),
+        ("library_missing", "Missing library items", "mdi:file-alert-outline"),
+        ("library_downloading", "Library items on the way", "mdi:tray-arrow-down"),
+        ("missing_movies", "Missing movies", "mdi:movie-off-outline"),
+        ("missing_episodes", "Missing TV episodes", "mdi:television-off"),
     ),
 }
 
@@ -258,13 +258,17 @@ def nonnegative_count(value):
     return value
 
 
-def publish_count(token, sensor_id, name, count):
+def publish_count(token, sensor_id, name, icon, count):
     request = Request(
         CORE_URL + sensor_id,
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         data=json.dumps({
             "state": str(count),
-            "attributes": {"friendly_name": f"HolyArrs {name}", "state_class": "measurement"},
+            "attributes": {
+                "friendly_name": f"HolyArrs {name}",
+                "state_class": "measurement",
+                "icon": icon,
+            },
         }).encode("utf-8"),
         method="POST",
     )
@@ -296,10 +300,10 @@ def poll(base_url, key, token, stopping, calendar_server):
             error.close()
         except (KeyError, OSError, ValueError):
             LOGGER.warning("Could not read %s from HolyArrs", endpoint)
-        for (sensor_id, name), count in zip(sensors, counts):
+        for (sensor_id, name, icon), count in zip(sensors, counts):
             if stopping.is_set():
                 return
-            publish_count(token, sensor_id, name, count)
+            publish_count(token, sensor_id, name, icon, count)
 
 
 def main():
@@ -336,8 +340,8 @@ def main():
             calendar_server.server_close()
 
     for sensors in SENSOR_GROUPS.values():
-        for sensor_id, name in sensors:
-            publish_count(token, sensor_id, name, "unavailable")
+        for sensor_id, name, icon in sensors:
+            publish_count(token, sensor_id, name, icon, "unavailable")
     return 0
 
 
