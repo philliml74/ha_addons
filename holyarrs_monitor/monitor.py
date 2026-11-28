@@ -1,11 +1,17 @@
 """Poll HolyArrs and publish aggregate counts through the Supervisor Core proxy."""
 
+from base64 import b64encode
+from hmac import compare_digest
+from datetime import date, datetime, timedelta, timezone
+from hashlib import sha256
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
 import os
 from pathlib import Path
 import signal
-from threading import Event
+import socket
+from threading import Event, Thread
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -30,9 +36,7 @@ SENSOR_GROUPS = {
     "needs-decision": (
         ("needs_decision", "Needs a decision"),
     ),
-    "calendar": (
-        ("calendar_entries", "Upcoming calendar entries"),
-    ),
+    "calendar": (),
     "home": (
         ("library_on_disk", "Library items on disk"),
         ("library_missing", "Missing library items"),
@@ -73,7 +77,8 @@ def load_settings():
     token = os.environ.get("SUPERVISOR_TOKEN")
     if not token:
         raise ValueError("Supervisor token is missing.")
-    return url, key, interval, token
+    password = options.get("calendar_password") or ""
+    return url, key, interval, token, password
 
 
 def fetch_payload(base_url, key, endpoint):
@@ -98,6 +103,119 @@ def rows(payload, field):
     return value
 
 
+def calendar_text(value):
+    return (value.replace("\\", "\\\\").replace("\r\n", "\n").replace("\r", "\n")
+            .replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;"))
+
+
+def calendar_line(line):
+    # iCalendar folds long lines at 75 octets, without splitting UTF-8 characters.
+    parts = []
+    current = bytearray()
+    for char in line:
+        encoded = char.encode("utf-8")
+        if len(current) + len(encoded) > 75:
+            parts.append(bytes(current))
+            current = bytearray(b" ")
+        current.extend(encoded)
+    parts.append(bytes(current))
+    return b"\r\n".join(parts)
+
+
+def calendar_event(entry):
+    kind = entry["kind"]
+    name = entry["name"]
+    label = {
+        "cinema": "Cinema release",
+        "digital": "Digital release",
+        "physical": "Disc release",
+        "episode": "TV episode",
+        "album": "Album release",
+    }[kind]
+    if kind == "episode":
+        season, episode = entry.get("season"), entry.get("episode")
+        if type(season) is int and type(episode) is int:
+            name += f" S{season:02d}E{episode:02d}"
+        if entry.get("episode_name"):
+            name += f" · {entry['episode_name']}"
+    elif kind == "album" and entry.get("album"):
+        name += f" · {entry['album']}"
+
+    if kind == "episode" and entry.get("timed"):
+        start = datetime.fromisoformat(entry["date"].replace("Z", "+00:00"))
+        if start.tzinfo is None:
+            raise ValueError("Timed episode has no time zone")
+        start = start.astimezone(timezone.utc)
+        runtime = entry.get("runtime")
+        end = start + timedelta(minutes=runtime if type(runtime) is int and runtime > 0 else 30)
+        dates = (f"DTSTART:{start:%Y%m%dT%H%M%SZ}", f"DTEND:{end:%Y%m%dT%H%M%SZ}")
+    else:
+        day = date.fromisoformat(entry.get("air_day") or entry["date"][:10])
+        end = day + timedelta(days=1)
+        dates = (f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{end:%Y%m%d}")
+
+    identity = (
+        kind, entry.get("title_id"), entry.get("item_id"),
+        entry.get("part_id"), entry.get("season"), entry.get("episode"),
+    )
+    if not any(identity[1:4]):
+        identity += (name, entry["date"])
+    uid = sha256(json.dumps(identity).encode()).hexdigest() + "@holyarrs-monitor"
+    return uid, (*dates, f"SUMMARY:{calendar_text(name)}", f"DESCRIPTION:{label}")
+
+
+def render_calendar(entries):
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HolyArrs Monitor//Calendar//EN"]
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    seen = set()
+    for entry in entries:
+        try:
+            uid, event_lines = calendar_event(entry)
+        except (AttributeError, KeyError, OverflowError, TypeError, ValueError):
+            LOGGER.warning("Skipping a HolyArrs calendar entry with invalid event data")
+            continue
+        if uid in seen:
+            continue
+        seen.add(uid)
+        lines.extend(("BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stamp}", *event_lines, "END:VEVENT"))
+    lines.append("END:VCALENDAR")
+    return b"\r\n".join(map(calendar_line, lines)) + b"\r\n"
+
+
+class CalendarServer(ThreadingHTTPServer):
+    feed = None
+
+
+class CalendarHandler(BaseHTTPRequestHandler):
+    def setup(self):
+        self.request.settimeout(TIMEOUT)
+        super().setup()
+
+    def do_GET(self):
+        if self.path != "/calendar.ics":
+            self.send_error(404)
+            return
+        supplied = self.headers.get("Authorization", "")
+        if not compare_digest(supplied.encode(), self.server.authorization):
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="HolyArrs Calendar"')
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        feed = self.server.feed
+        if feed is None:
+            self.send_error(503)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/calendar; charset=utf-8")
+        self.send_header("Content-Length", str(len(feed)))
+        self.end_headers()
+        self.wfile.write(feed)
+
+    def log_message(self, format, *args):
+        pass
+
+
 def sensor_counts(endpoint, payload):
     if endpoint == "titles":
         titles = rows(payload, "titles")
@@ -116,8 +234,6 @@ def sensor_counts(endpoint, payload):
         return (sum(state != "ok" for state in states),)
     if endpoint == "needs-decision":
         return (nonnegative_count(payload["count"]),)
-    if endpoint == "calendar":
-        return (len(rows(payload, "dates")),)
 
     library = payload["library"]
     if not isinstance(library, dict) or not all(
@@ -162,13 +278,19 @@ def publish_count(token, sensor_id, name, count):
         LOGGER.warning("Could not publish %s to Home Assistant", sensor_id)
 
 
-def poll(base_url, key, token, stopping):
+def poll(base_url, key, token, stopping, calendar_server):
     for endpoint, sensors in SENSOR_GROUPS.items():
         if stopping.is_set():
             break
+        if endpoint == "calendar" and calendar_server is None:
+            continue
         counts = ("unavailable",) * len(sensors)
         try:
-            counts = sensor_counts(endpoint, fetch_payload(base_url, key, endpoint))
+            payload = fetch_payload(base_url, key, endpoint)
+            if endpoint == "calendar":
+                calendar_server.feed = render_calendar(rows(payload, "dates"))
+            else:
+                counts = sensor_counts(endpoint, payload)
         except HTTPError as error:
             LOGGER.warning("HolyArrs rejected %s (HTTP %s)", endpoint, error.code)
             error.close()
@@ -183,7 +305,7 @@ def poll(base_url, key, token, stopping):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
-        base_url, key, interval, token = load_settings()
+        base_url, key, interval, token, password = load_settings()
     except (KeyError, OSError, TypeError, ValueError, AttributeError):
         LOGGER.error("Check holyarrs_url, api_key, poll_interval, and Supervisor access.")
         return 1
@@ -196,9 +318,22 @@ def main():
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
     LOGGER.info("Polling HolyArrs every %s seconds", interval)
-    while not stopping.is_set():
-        poll(base_url, key, token, stopping)
-        stopping.wait(interval)
+    calendar_server = None
+    if password:
+        calendar_server = CalendarServer(("0.0.0.0", 8099), CalendarHandler)
+        calendar_server.authorization = b"Basic " + b64encode(f"holyarrs:{password}".encode())
+        worker = Thread(target=calendar_server.serve_forever, daemon=True)
+        worker.start()
+        LOGGER.info("Calendar feed: http://%s:8099/calendar.ics", socket.gethostname())
+    try:
+        while not stopping.is_set():
+            poll(base_url, key, token, stopping, calendar_server)
+            stopping.wait(interval)
+    finally:
+        if calendar_server is not None:
+            calendar_server.shutdown()
+            worker.join()
+            calendar_server.server_close()
 
     for sensors in SENSOR_GROUPS.values():
         for sensor_id, name in sensors:
