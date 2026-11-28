@@ -1,6 +1,6 @@
 name: HolyArrs Monitor
 description: Monitor HolyArrs library, downloads, health, decisions, and upcoming releases
-version: "0.4.1"
+version: "0.5.0"
 slug: holyarrs_monitor
 arch:
   - amd64
@@ -16,4 +16,5 @@ options:
 schema:
   holyarrs_url: url
   api_key: password
+  calendar_password: "password(16,)?"
   poll_interval: int(15,3600)
