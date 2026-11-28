@@ -1,13 +1,13 @@
 name: HolyArrs Monitor
-description: Pull library, download, and request counts from HolyArrs
-version: "0.2.0"
+description: Pull library and download counts from HolyArrs
+version: "0.3.0"
 slug: holyarrs_monitor
 arch:
   - amd64
   - aarch64
 startup: application
 boot: auto
-timeout: 85
+timeout: 65
 homeassistant_api: true
 options:
   holyarrs_url: null
