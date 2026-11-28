@@ -23,21 +23,26 @@ HolyArrs Monitor is a Home Assistant OS add-on (called an app in current Home As
 
 1. Open **Settings → Apps → Install app → ⋮ → Repositories**.
 2. Add `https://github.com/philliml74/ha_addons`.
-3. Install **HolyArrs Monitor**, then follow the configuration and start steps below.
+3. Install **HolyArrs Monitor**, then follow [Configure and start](#configure-and-start).
 
 ## Install locally
 
 1. Copy the whole `holyarrs_monitor` directory into the Home Assistant OS `/local_apps` directory (`/addons` on older installations).
 2. Open **Settings → Apps → Install app → ⋮ → Check for updates** and install **HolyArrs Monitor** from the local apps section.
-3. In HolyArrs, create an API key under **My account** with the `read` scope.
-4. Open the add-on’s **Configuration** tab, fill in the options below, save, and start the add-on.
-5. Find the sensors under **Developer Tools → States** after the first poll.
+3. Follow [Configure and start](#configure-and-start).
+
+## Configure and start
+
+1. In HolyArrs, create an API key under **My account** with the `read` scope.
+2. Open the add-on’s **Configuration** tab, fill in the options below, save, and start the add-on.
+3. Find the sensors under **Developer Tools → States** after the first poll.
 
 | Option | Value |
 | --- | --- |
-| `holyarrs_url` | The address reachable from Home Assistant, such as `https://holyarrs.example.com`. Include any configured URL prefix. |
+| `holyarrs_url` | The address reachable from Home Assistant, such as `https://holyarrs.example.com`. Include any reverse-proxy prefix. The add-on appends `/api/v1`, so leave that suffix out. |
 | `api_key` | The HolyArrs API key with the `read` scope. |
 | `poll_interval` | Seconds between polls. Defaults to 60. Accepts 15–3600. |
+| `calendar_password` | Optional separate password of at least 16 characters. Set it to enable the calendar feed. |
 
 The add-on polls `/api/v1/titles`, `/api/v1/downloads/view?limit=100`, `/api/v1/health/checks`, `/api/v1/needs-decision`, `/api/v1/calendar`, and `/api/v1/home` using the `X-Api-Key` header. All six use the `read` scope. Health checks and decision counts also require the HolyArrs account to have `manage_library` permission. Home library totals sum the enabled media kinds visible to that account. A missing-item sensor is unavailable when its media kind is absent from the Home summary.
 
@@ -52,6 +57,16 @@ The add-on publishes through the [Supervisor Core API proxy](https://contributor
 The password enables a feed on Home Assistant's internal app network and uses HolyArrs' next 30 days. Timed episodes use their actual air time and their runtime, or 30 minutes if the runtime is missing. Date-only releases are all-day events. The add-on refreshes the feed on each poll and serves the last successful feed if HolyArrs is temporarily unreachable. Remote Calendar fetches it every 24 hours by default. For more frequent refreshes, use an automation that calls `homeassistant.update_entity` on the HolyArrs calendar. [Remote Calendar documentation](https://www.home-assistant.io/integrations/remote_calendar/)
 
 The new feed replaces `sensor.holyarrs_calendar_entries`. A Core restart clears any leftover count state.
+
+## Troubleshooting
+
+- **All endpoints return HTTP 404.** Check the server address and proxy prefix, and remove a trailing `/api/v1` from `holyarrs_url`.
+- **Health checks or decisions return HTTP 403.** Check the API key's `read` scope and its account's `manage_library` permission.
+- **Remote Calendar cannot load the feed.** Check the add-on log for the feed URL and any calendar polling errors. Use username `holyarrs` and the password you set in `calendar_password`.
+
+## Version history
+
+See the [HolyArrs Monitor changelog](holyarrs_monitor/CHANGELOG.md).
 
 ## Add another add-on
 
