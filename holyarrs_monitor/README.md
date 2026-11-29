@@ -1,3 +1,19 @@
 # HolyArrs Monitor
 
-Polls an existing HolyArrs instance and exposes library, download, health, decision, and calendar counts as sensors in Home Assistant.
+HolyArrs Monitor connects Home Assistant to an existing HolyArrs server. It polls every 60 seconds by default and provides sensors for dashboards and automations.
+
+## What it monitors
+
+- **Library** — total titles, separate movie and TV show counts, and counts of items on disk, missing, or on the way. Missing movies and missing TV episodes also have their own sensors.
+- **Downloads** — recent download entries and items actively downloading.
+- **Health and decisions** — health checks with warnings or errors and items awaiting a manual decision. These require the HolyArrs account behind the API key to have `manage_library` permission.
+- **Upcoming releases** — an optional, password-protected calendar feed of movie releases, TV air dates, and album releases for the next 30 days. Subscribe using Home Assistant’s **Remote Calendar** integration.
+
+## Getting started
+
+1. Install **HolyArrs Monitor**.
+2. In HolyArrs, create an API key with the `read` scope under **My account**.
+3. Open the add-on’s **Configuration** tab. Enter the HolyArrs base URL and API key. Include any reverse-proxy prefix and leave off `/api/v1`.
+4. Save and start the add-on. After the first poll, open **Developer Tools → States** and filter for `sensor.holyarrs_`.
+
+For the full sensor list, calendar setup, and polling options, open the add-on’s **Documentation** tab or read the [HolyArrs Monitor setup guide](https://github.com/philliml74/ha_addons/blob/main/holyarrs_monitor/DOCS.md).
