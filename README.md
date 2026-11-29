@@ -45,7 +45,7 @@ To add the repository manually:
 
 | Option | Value |
 | --- | --- |
-| `holyarrs_url` | The address reachable from Home Assistant, such as `https://holyarrs.example.com`. Include any reverse-proxy prefix. The add-on appends `/api/v1`, so leave that suffix out. |
+| `holyarrs_url` | The HolyArrs base URL reachable from Home Assistant, such as `http://holyarrs.local:6262`. Include the port if your server uses a non-default port and any reverse-proxy prefix. Leave off `/api/v1` because the add-on appends it automatically. |
 | `api_key` | The HolyArrs API key with read access. |
 | `poll_interval` | Seconds between polls. Defaults to 60. Accepts 15–3600. |
 | `calendar_password` | Optional separate password of at least 16 characters. Set it to enable the calendar feed. |
