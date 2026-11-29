@@ -21,14 +21,24 @@ HolyArrs Monitor is a Home Assistant OS add-on (called an app in current Home As
 
 1. Copy the whole `holyarrs_monitor` directory into the Home Assistant OS `/local_apps` directory (`/addons` on older installations).
 2. Open **Settings → Apps → Install app → ⋮ → Check for updates** and install **HolyArrs Monitor** from the local apps section.
-3. In HolyArrs, create an API key under **My account** with the `read` scope.
+3. [Create a HolyArrs API key](#create-a-holyarrs-api-key).
 4. Open the add-on’s **Configuration** tab, fill in the options below, save, and start the add-on.
 5. Find the sensors under **Developer Tools → States** after the first poll.
+
+## Create a HolyArrs API key
+
+1. Sign in to your HolyArrs web interface. Open **My account** and find **API keys**.
+2. Create a key with a label such as **Home Assistant – HolyArrs Monitor**.
+3. Choose the `read` scope if your version offers it. If the options are **All** and **Control**, choose **All**. The monitor uses read endpoints and needs no control access.
+4. Copy the full key when HolyArrs displays it. HolyArrs shows the full value only once.
+5. In Home Assistant, open **Settings → Apps → HolyArrs Monitor → Configuration**, paste the key into `api_key`, and save. Restart the add-on if it is already running.
+
+For health and decision counts, the HolyArrs account that creates the key also needs the `manage_library` permission.
 
 | Option | Value |
 | --- | --- |
 | `holyarrs_url` | The address reachable from Home Assistant, such as `https://holyarrs.example.com`. Include any configured URL prefix. |
-| `api_key` | The HolyArrs API key with the `read` scope. |
+| `api_key` | The HolyArrs API key with read access. |
 | `poll_interval` | Seconds between polls. Defaults to 60. Accepts 15–3600. |
 
 The add-on polls `/api/v1/titles`, `/api/v1/downloads/view?limit=100`, `/api/v1/health/checks`, `/api/v1/needs-decision`, `/api/v1/calendar`, and `/api/v1/home` using the `X-Api-Key` header. All six use the `read` scope. Health checks and decision counts also require the HolyArrs account to have `manage_library` permission. Home library totals sum the enabled media kinds visible to that account. A missing-item sensor is unavailable when its media kind is absent from the Home summary.
