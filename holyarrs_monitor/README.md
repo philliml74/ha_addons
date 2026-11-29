@@ -11,6 +11,10 @@ HolyArrs Monitor connects Home Assistant to an existing HolyArrs server. It poll
 
 ## Getting started
 
+[![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fphilliml74%2Fha_addons)
+
+If you’re viewing this on GitHub, use the badge to add the repository to Home Assistant.
+
 1. Install **HolyArrs Monitor**.
 2. In HolyArrs, create an API key with the `read` scope under **My account**.
 3. Open the add-on’s **Configuration** tab. Enter the HolyArrs base URL and API key. Include any reverse-proxy prefix and leave off `/api/v1`.
