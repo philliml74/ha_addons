@@ -39,14 +39,14 @@ To add the repository manually:
 
 ## Configure and start
 
-1. In HolyArrs, create an API key under **My account** with the `read` scope.
+1. In HolyArrs, [create an API key](holyarrs_monitor/DOCS.md#create-a-holyarrs-api-key).
 2. Open the add-on’s **Configuration** tab, fill in the options below, save, and start the add-on.
 3. Find the sensors under **Developer Tools → States** after the first poll.
 
 | Option | Value |
 | --- | --- |
 | `holyarrs_url` | The address reachable from Home Assistant, such as `https://holyarrs.example.com`. Include any reverse-proxy prefix. The add-on appends `/api/v1`, so leave that suffix out. |
-| `api_key` | The HolyArrs API key with the `read` scope. |
+| `api_key` | The HolyArrs API key with read access. |
 | `poll_interval` | Seconds between polls. Defaults to 60. Accepts 15–3600. |
 | `calendar_password` | Optional separate password of at least 16 characters. Set it to enable the calendar feed. |
 
