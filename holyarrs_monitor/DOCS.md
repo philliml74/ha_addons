@@ -27,11 +27,13 @@ HolyArrs Monitor is a Home Assistant OS add-on (called an app in current Home As
 
 ## Create a HolyArrs API key
 
-1. Sign in to your HolyArrs web interface. Open **My account** and find **API keys**.
-2. Create a key with a label such as **Home Assistant – HolyArrs Monitor**.
-3. Choose the `read` scope if your version offers it. If the options are **All** and **Control**, choose **All**. The monitor uses read endpoints and needs no control access.
-4. Copy the full key when HolyArrs displays it. HolyArrs shows the full value only once.
-5. In Home Assistant, open **Settings → Apps → HolyArrs Monitor → Configuration**, paste the key into `api_key`, and save. Restart the add-on if it is already running.
+1. Sign in to HolyArrs.
+2. Open **Settings → People → Sign-in and security**.
+3. Enter your HolyArrs password if prompted.
+4. Scroll to the bottom of the page and find **API keys**.
+5. Enter a name for the key, such as **HolyArrs Monitor**, and click **Make Key**.
+6. Copy the full key when it appears. HolyArrs displays it only once.
+7. In Home Assistant, open **Settings → Apps → HolyArrs Monitor → Configuration**, paste the key into `api_key`, and save. Restart the add-on if it is already running.
 
 For health and decision counts, the HolyArrs account that creates the key also needs the `manage_library` permission.
 
