@@ -1,0 +1,73 @@
+{
+  "id": "ha-event-relay",
+  "name": "Home Assistant Event Relay",
+  "version": "0.3.1",
+  "author": "philliml74",
+  "description": "Sends HolyArrs events, sensor counts, and upcoming releases to Home Assistant.",
+  "min_app_version": "1.3.1",
+  "access": {
+    "actions": [
+      "library.read",
+      "discover.home.read",
+      "downloads.read",
+      "downloads.decisions.read",
+      "system.health.read",
+      "calendar.read"
+    ],
+    "hosts": [
+      "ha.example.com"
+    ],
+    "folders": [],
+    "events": [
+      "library.import",
+      "download.failed",
+      "system.health"
+    ]
+  },
+  "settings": [
+    {
+      "key": "home_assistant_url",
+      "label": "Home Assistant HTTPS base URL",
+      "type": "text",
+      "default": "https://ha.example.com"
+    },
+    {
+      "key": "home_assistant_token",
+      "label": "Home Assistant access token",
+      "type": "secret"
+    },
+    {
+      "key": "live_events",
+      "label": "Forward live events",
+      "type": "toggle",
+      "default": false,
+      "help": "Turn on after verifying a test event in Home Assistant."
+    },
+    {
+      "key": "sensor_snapshots",
+      "label": "Publish sensor snapshots",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "calendar_entity",
+      "label": "Home Assistant Local Calendar entity ID",
+      "type": "text",
+      "help": "Create a dedicated Local Calendar in Home Assistant and enter its entity ID, such as calendar.holyarrs_releases. Leave blank to disable sync."
+    },
+    {
+      "key": "sensor_sync_seconds",
+      "label": "Sensor sync interval (seconds)",
+      "type": "number",
+      "default": 60,
+      "help": "Whole seconds between sensor passes, from 15 to 86400."
+    },
+    {
+      "key": "calendar_sync_seconds",
+      "label": "Calendar sync interval (seconds)",
+      "type": "number",
+      "default": 300,
+      "help": "Whole seconds between calendar passes, from 60 to 86400."
+    }
+  ]
+}
