@@ -1,5 +1,7 @@
 # Home Assistant Add-ons
 
+The [Home Assistant Sync plugin](holyarrs-plugins/ha-sync/) runs inside HolyArrs and pushes live events, sensors, and calendar entries to Home Assistant.
+
 ## HolyArrs Monitor
 
 HolyArrs Monitor is a Home Assistant OS add-on (called an app in current Home Assistant versions). It polls an existing HolyArrs server and publishes these sensors.

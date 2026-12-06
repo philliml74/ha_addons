@@ -1,5 +1,7 @@
 # Home Assistant Event Relay
 
+This prototype is preserved for review. The current source and setup instructions are under [Home Assistant Sync (`ha-sync`)](../ha-sync/).
+
 A HolyArrs developer plugin that sends library imports, download failures, and health changes to the Home Assistant event bus as `holyarrs_event`. This is developer-mode source for public review. Before building, replace the example hostname `ha.example.com` in both `main.go` and `holyarrs-plugin.json` with the hostname of your Home Assistant HTTPS endpoint. HolyArrs grants outbound access to the host declared in the manifest.
 
 1. Extract the archive for your Linux architecture into HolyArrs' `/config/plugins/_dev/`.
