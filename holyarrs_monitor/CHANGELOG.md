@@ -1,5 +1,10 @@
 # HolyArrs Monitor changelog
 
+## 0.5.2
+
+- Added Albums and Missing Albums sensors.
+- Log unknown calendar release types while continuing to serve recognized events.
+
 ## 0.5.1
 
 - Added Home Assistant icons to all 12 sensors.

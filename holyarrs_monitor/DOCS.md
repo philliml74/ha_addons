@@ -15,6 +15,8 @@ HolyArrs Monitor is a Home Assistant OS add-on (called an app in current Home As
 | `sensor.holyarrs_library_missing` | Released movies, episodes, and tracks missing their main copy with nothing on the way |
 | `sensor.holyarrs_missing_movies` | Missing released movies with nothing on the way |
 | `sensor.holyarrs_missing_episodes` | Missing aired TV episodes with nothing on the way |
+| `sensor.holyarrs_albums` | Included albums for artists in the library |
+| `sensor.holyarrs_missing_albums` | Included albums with at least one missing track |
 | `sensor.holyarrs_library_downloading` | Movies, episodes, and tracks whose main copy is on the way |
 
 ## Install locally
@@ -43,7 +45,7 @@ For health and decision counts, the HolyArrs account that creates the key also n
 | `api_key` | The HolyArrs API key with read access. |
 | `poll_interval` | Seconds between polls. Defaults to 60. Accepts 15–3600. |
 
-The add-on polls `/api/v1/titles`, `/api/v1/downloads/view?limit=100`, `/api/v1/health/checks`, `/api/v1/needs-decision`, `/api/v1/calendar`, and `/api/v1/home` using the `X-Api-Key` header. All six use the `read` scope. Health checks and decision counts also require the HolyArrs account to have `manage_library` permission. Home library totals sum the enabled media kinds visible to that account. A missing-item sensor is unavailable when its media kind is absent from the Home summary.
+The add-on polls `/api/v1/titles`, `/api/v1/downloads/view?limit=100`, `/api/v1/health/checks`, `/api/v1/needs-decision`, `/api/v1/calendar`, and `/api/v1/home` using the `X-Api-Key` header. It also reads `/api/v1/titles/{id}/albums` for each current artist. These requests use the `read` scope. Singles are excluded from both album counts. Both report zero when there are no artists and unavailable when an album request fails. Health checks and decision counts also require the HolyArrs account to have `manage_library` permission. Home library totals sum the enabled media kinds visible to that account. A missing-item sensor is unavailable when its media kind is absent from the Home summary.
 
 The add-on publishes through the [Supervisor Core API proxy](https://contributors.home-assistant.io/apps/guides/communication/). Sensors are runtime states and reappear on the next successful publish after a Home Assistant restart. If a HolyArrs request fails, its sensor becomes unavailable and the add-on retries on the next poll. Check the add-on log for any HTTP errors. If the container exits abruptly, its last published states can remain visible until the next update or Core restart.
 
@@ -53,6 +55,6 @@ The add-on publishes through the [Supervisor Core API proxy](https://contributor
 2. In **Settings → Devices & services → Add integration**, select **Remote Calendar**.
 3. Name it **HolyArrs**, paste the feed URL, then enter username `holyarrs` and your calendar password when prompted. Open **Calendar** to see the events.
 
-The password enables a feed on Home Assistant's internal app network and uses HolyArrs' next 30 days. Timed episodes use their actual air time and their runtime, or 30 minutes if the runtime is missing. Date-only releases are all-day events. The add-on refreshes the feed on each poll and serves the last successful feed if HolyArrs is temporarily unreachable. Remote Calendar fetches it every 24 hours by default. For more frequent refreshes, use an automation that calls `homeassistant.update_entity` on the HolyArrs calendar. [Remote Calendar documentation](https://www.home-assistant.io/integrations/remote_calendar/)
+The password enables a feed on Home Assistant's internal app network and uses HolyArrs' next 30 days. Timed episodes use their actual air time and their runtime, or 30 minutes if the runtime is missing. Date-only releases are all-day events. Unknown release types are logged and skipped. The add-on refreshes the feed on each poll and serves the last successful feed if HolyArrs is temporarily unreachable. Remote Calendar fetches it every 24 hours by default. For more frequent refreshes, use an automation that calls `homeassistant.update_entity` on the HolyArrs calendar. [Remote Calendar documentation](https://www.home-assistant.io/integrations/remote_calendar/)
 
 The new feed replaces `sensor.holyarrs_calendar_entries`. A Core restart clears any leftover count state.

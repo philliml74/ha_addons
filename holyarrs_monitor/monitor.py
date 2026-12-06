@@ -20,6 +20,18 @@ LOGGER = logging.getLogger(__name__)
 CORE_URL = "http://supervisor/core/api/states/sensor.holyarrs_"
 TIMEOUT = 10
 
+ALBUM_SENSORS = (
+    ("albums", "Albums", "mdi:album"),
+    ("missing_albums", "Missing albums", "mdi:album"),
+)
+CALENDAR_LABELS = {
+    "cinema": "Cinema release",
+    "digital": "Digital release",
+    "physical": "Disc release",
+    "episode": "TV episode",
+    "album": "Album release",
+}
+
 SENSOR_GROUPS = {
     "titles": (
         ("library_titles", "Library titles", "mdi:bookshelf"),
@@ -125,13 +137,7 @@ def calendar_line(line):
 def calendar_event(entry):
     kind = entry["kind"]
     name = entry["name"]
-    label = {
-        "cinema": "Cinema release",
-        "digital": "Digital release",
-        "physical": "Disc release",
-        "episode": "TV episode",
-        "album": "Album release",
-    }[kind]
+    label = CALENDAR_LABELS[kind]
     if kind == "episode":
         season, episode = entry.get("season"), entry.get("episode")
         if type(season) is int and type(episode) is int:
@@ -169,6 +175,10 @@ def render_calendar(entries):
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     seen = set()
     for entry in entries:
+        kind = entry.get("kind")
+        if isinstance(kind, str) and kind not in CALENDAR_LABELS:
+            LOGGER.warning("Skipping unknown HolyArrs calendar kind %r", kind)
+            continue
         try:
             uid, event_lines = calendar_event(entry)
         except (AttributeError, KeyError, OverflowError, TypeError, ValueError):
@@ -252,6 +262,24 @@ def sensor_counts(endpoint, payload):
     )
 
 
+def album_counts(base_url, key, titles, stopping):
+    total = missing = 0
+    for title in titles:
+        if stopping.is_set():
+            return "unavailable", "unavailable"
+        if title.get("kind") != "artist":
+            continue
+        artist_id = nonnegative_count(title["id"])
+        if not artist_id:
+            raise ValueError("Invalid HolyArrs artist ID")
+        payload = fetch_payload(base_url, key, f"titles/{artist_id}/albums")
+        for album in rows(payload, "albums"):
+            if album.get("type") == "album" and album.get("included") is True:
+                total += 1
+                missing += nonnegative_count(album["missing"]) > 0
+    return total, missing
+
+
 def nonnegative_count(value):
     if type(value) is not int or value < 0:
         raise ValueError("Unexpected HolyArrs count")
@@ -300,6 +328,18 @@ def poll(base_url, key, token, stopping, calendar_server):
             error.close()
         except (KeyError, OSError, ValueError):
             LOGGER.warning("Could not read %s from HolyArrs", endpoint)
+        if endpoint == "titles":
+            album_totals = ("unavailable", "unavailable")
+            if counts[0] != "unavailable":
+                try:
+                    album_totals = album_counts(base_url, key, rows(payload, "titles"), stopping)
+                except HTTPError as error:
+                    LOGGER.warning("HolyArrs rejected an artist album request (HTTP %s)", error.code)
+                    error.close()
+                except (KeyError, OSError, ValueError):
+                    LOGGER.warning("Could not read album counts from HolyArrs")
+            sensors += ALBUM_SENSORS
+            counts += album_totals
         for (sensor_id, name, icon), count in zip(sensors, counts):
             if stopping.is_set():
                 return

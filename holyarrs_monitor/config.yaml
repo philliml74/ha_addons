@@ -1,6 +1,6 @@
 name: HolyArrs Monitor
 description: Monitor HolyArrs library, downloads, health, decisions, and upcoming releases
-version: "0.5.1"
+version: "0.5.2"
 slug: holyarrs_monitor
 arch:
   - amd64

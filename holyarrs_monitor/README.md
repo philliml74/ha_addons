@@ -4,7 +4,7 @@ HolyArrs Monitor connects Home Assistant to an existing HolyArrs server. It poll
 
 ## What it monitors
 
-- **Library** — total titles, separate movie and TV show counts, and counts of items on disk, missing, or on the way. Missing movies and missing TV episodes also have their own sensors.
+- **Library** — total titles, separate movie, TV show, and album counts, and counts of items on disk, missing, or on the way. Missing movies, missing TV episodes, and missing albums also have their own sensors.
 - **Downloads** — recent download entries and items actively downloading.
 - **Health and decisions** — health checks with warnings or errors and items awaiting a manual decision. These require the HolyArrs account behind the API key to have `manage_library` permission.
 - **Upcoming releases** — an optional, password-protected calendar feed of movie releases, TV air dates, and album releases for the next 30 days. Subscribe using Home Assistant’s **Remote Calendar** integration.
